@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Планировщик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0e0f14;
+  --surface: #16181f;
+  --surface2: #1e2029;
+  --surface3: #252836;
+  --border: #2a2d3a;
+  --text: #e8e9f0;
+  --text-muted: #5c6075;
+  --text-dim: #8b8fa8;
+  --accent: #4A9EFF;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+.header {
+  padding: 22px 32px 0;
+  display: flex; align-items: flex-end;
+  justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.date-day-label {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;
+}
+.date-main {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(22px, 3vw, 38px); font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+}
+.date-main span.my { font-size: clamp(13px, 1.8vw, 20px); font-weight: 400; color: var(--text-dim); margin-left: 9px; }
+.header-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.nav-btns { display: flex; gap: 5px; }
+.nav-btn, .today-btn {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);
+  border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 500; transition: all 0.14s; user-select: none;
+}
+.nav-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.today-btn { padding: 0 13px; height: 32px; }
+.nav-btn:hover, .today-btn:hover { background: var(--surface2); color: var(--text); border-color: #3a3d4e; }
+.view-tabs {
+  display: flex; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 11px; padding: 3px; gap: 2px;
+}
+.view-tab {
+  padding: 4px 13px; border-radius: 7px; border: none; background: transparent;
+  color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 12px;
+  font-weight: 500; cursor: pointer; transition: all 0.18s;
+}
+.view-tab:hover { color: var(--text-dim); }
+.view-tab.active { background: var(--surface2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.header-divider {
+  height: 1px; background: linear-gradient(90deg, var(--border) 0%, transparent 100%);
+  margin: 16px 32px 0;
+}
+
+/* ── TRAY ── */
+.cards-tray-wrapper {
+  padding: 14px 32px 0; max-height: 270px; overflow-y: auto; flex-shrink: 0;
+}
+.tray-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.tray-hint { font-size: 10px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+.btn-new-section {
+  display: flex; align-items: center; gap: 5px; background: transparent;
+  border: 1px dashed var(--border); color: var(--text-muted); border-radius: 7px;
+  padding: 4px 11px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.14s;
+}
+.btn-new-section:hover { color: var(--text-dim); border-color: #3a3d4e; }
+.category-section { margin-bottom: 13px; }
+.cat-header { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.cat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.cat-name { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+.cat-delete-btn {
+  margin-left: auto; background: transparent; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 11px; padding: 2px 5px; border-radius: 4px; transition: all 0.14s;
+}
+.cat-delete-btn:hover { color: #FF4D6D; background: rgba(255,77,109,0.1); }
+.cat-cards { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.card {
+  display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px;
+  border: 1.5px solid transparent; cursor: grab; font-size: 12px; font-weight: 500;
+  user-select: none; transition: transform 0.18s, filter 0.18s; white-space: nowrap; position: relative;
+}
+.card:active { cursor: grabbing; transform: scale(0.96); }
+.card:hover { transform: translateY(-2px); filter: brightness(1.12); }
+.card.dragging { opacity: 0.38; }
+.card-emoji { font-size: 14px; }
+.card-remove-btn {
+  display: none; position: absolute; top: -6px; right: -6px; width: 16px; height: 16px;
+  border-radius: 50%; background: #FF4D6D; border: none; color: #fff; font-size: 9px;
+  cursor: pointer; align-items: center; justify-content: center; z-index: 2;
+}
+.card:hover .card-remove-btn { display: flex; }
+.btn-add-card {
+  display: flex; align-items: center; gap: 5px; background: transparent;
+  border: 1.5px dashed var(--border); color: var(--text-muted); border-radius: 9px;
+  padding: 6px 11px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.14s;
+}
+.btn-add-card:hover { color: var(--text-dim); border-color: #3a3d4e; background: var(--surface); }
+
+/* ── MAIN ── */
+.main-content { padding: 18px 32px 32px; flex: 1; overflow: auto; display: flex; flex-direction: column; }
+
+/* ═══════════════════════════════════════════
+   HORIZONTAL DAY VIEW — 4 rows × 4 cols
+═══════════════════════════════════════════ */
+.day-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* each hour column */
+.hour-col {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+.hour-col:last-child { border-right: none; }
+
+.hour-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.hour-col.current-hour .hour-col-head {
+  color: var(--accent);
+  background: rgba(74,158,255,0.07);
+}
+
+.hour-col-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  transition: background 0.16s;
+  background: transparent;
+  min-height: 60px;
+}
+
+.hour-col-body.drag-over {
+  background: rgba(74,158,255,0.07);
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -2px;
+  border-radius: 0;
+}
+
+.hour-col.has-cards .hour-col-body {
+  background: transparent;
+}
+
+/* chip inside column */
+.day-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: default;
+  position: relative;
+  group: 1;
+}
+.day-chip-emoji { font-size: 13px; flex-shrink: 0; }
+.day-chip-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-chip-rm {
+  display: none;
+  flex-shrink: 0;
+  background: transparent; border: none;
+  cursor: pointer; color: inherit; opacity: 0.45;
+  font-size: 13px; line-height: 1; padding: 0; transition: opacity 0.14s;
+}
+.day-chip:hover .day-chip-rm { display: flex; align-items: center; }
+.day-chip-rm:hover { opacity: 1; }
+
+/* empty column hint */
+.hour-col-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--border);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+/* ── WEEK VIEW ── */
+.week-view { display: grid; grid-template-columns: 52px repeat(7, 1fr); }
+.week-header-cell {
+  text-align: center; padding: 0 4px 11px;
+  font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 500;
+}
+.week-header-cell.today-col { color: var(--accent); }
+.week-header-cell .wday-num {
+  display: block; font-family: 'Unbounded', sans-serif; font-size: 15px;
+  font-weight: 600; color: var(--text); letter-spacing: -0.02em; margin-bottom: 2px;
+}
+.week-header-cell.today-col .wday-num { color: var(--accent); }
+.week-time-col {
+  font-size: 10px; color: var(--text-muted); text-align: right; padding-right: 7px;
+  padding-top: 6px; height: 34px; font-weight: 500; border-top: 1px solid var(--border);
+}
+.week-slot {
+  border-top: 1px solid var(--border); border-left: 1px solid var(--border); height: 34px;
+  cursor: pointer; transition: background 0.12s; display: flex; align-items: center;
+  justify-content: center; gap: 2px; padding: 0 4px; overflow: hidden;
+}
+.week-slot:hover:not(.has-cards) { background: var(--surface2); }
+.week-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.week-slot.drag-over { background: rgba(74,158,255,0.08) !important; outline: 1.5px dashed var(--accent); outline-offset: -2px; }
+
+/* ── MONTH VIEW ── */
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.month-day-header {
+  text-align: center; font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-muted); font-weight: 500; padding-bottom: 9px;
+}
+.month-day-cell {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  padding: 8px; min-height: 72px; cursor: pointer; transition: all 0.14s;
+}
+.month-day-cell:hover { background: var(--surface2); border-color: #3a3d4e; }
+.month-day-cell.today { border-color: var(--accent); }
+.month-day-cell.other-month { opacity: 0.25; pointer-events: none; }
+.month-day-num { font-family: 'Unbounded', sans-serif; font-size: 11px; font-weight: 600; margin-bottom: 6px; }
+.month-day-cell.today .month-day-num { color: var(--accent); }
+.month-day-dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.month-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 26px; width: min(440px, calc(100vw - 28px));
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6); animation: modalIn 0.2s ease;
+  max-height: calc(100vh - 40px); overflow-y: auto;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+.modal-title { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 20px; }
+.modal-field { margin-bottom: 14px; }
+.modal-field label {
+  display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 7px;
+}
+.modal-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 9px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; padding: 9px 13px; outline: none; transition: border-color 0.14s;
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-input::placeholder { color: var(--text-muted); }
+select.modal-input { cursor: pointer; }
+
+/* emoji picker */
+.emoji-field-row {
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.emoji-preview-btn {
+  flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.14s; user-select: none;
+}
+.emoji-preview-btn:hover { border-color: var(--accent); }
+.emoji-preview-btn.open { border-color: var(--accent); background: rgba(74,158,255,0.08); }
+
+.emoji-picker {
+  display: none; margin-top: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; width: 100%;
+}
+.emoji-picker.open { display: block; }
+.emoji-cats { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.emoji-cat-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+  border-radius: 6px; padding: 3px 9px; font-family: 'DM Sans', sans-serif;
+  font-size: 11px; cursor: pointer; transition: all 0.13s;
+}
+.emoji-cat-btn:hover, .emoji-cat-btn.active { background: var(--surface3); color: var(--text); border-color: #3a3d4e; }
+.emoji-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+  max-height: 160px; overflow-y: auto;
+}
+.emoji-grid::-webkit-scrollbar { width: 4px; }
+.emoji-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.emoji-btn {
+  font-size: 20px; background: transparent; border: none; cursor: pointer;
+  border-radius: 6px; padding: 4px; transition: background 0.12s; line-height: 1;
+}
+.emoji-btn:hover { background: var(--surface3); }
+
+.color-palette { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-swatch {
+  width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: transform 0.14s, border-color 0.14s;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected { border-color: #fff; transform: scale(1.1); }
+
+.modal-actions { display: flex; gap: 9px; margin-top: 22px; justify-content: flex-end; }
+.btn-cancel, .btn-confirm {
+  padding: 8px 20px; border-radius: 9px; font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.14s;
+}
+.btn-cancel { background: var(--surface2); color: var(--text-dim); }
+.btn-cancel:hover { background: var(--surface3); }
+.btn-confirm { background: var(--accent); color: #fff; }
+.btn-confirm:hover { filter: brightness(1.1); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 22px; left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text-dim);
+  font-size: 12px; padding: 7px 17px; border-radius: 20px; opacity: 0;
+  pointer-events: none; transition: all 0.2s; white-space: nowrap; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+
+/* ── LOGIN SCREEN ── */
+.login-screen {
+  position: fixed; inset: 0; z-index: 500;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 0;
+}
+.login-box {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 28px; padding: 48px 40px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 24px; width: min(360px, calc(100vw - 40px));
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  animation: modalIn 0.3s ease;
+}
+.login-logo {
+  font-size: 48px; line-height: 1;
+}
+.login-title {
+  font-family: 'Unbounded', sans-serif; font-size: 22px;
+  font-weight: 800; letter-spacing: -0.02em; text-align: center;
+}
+.login-subtitle {
+  font-size: 13px; color: var(--text-muted); text-align: center; line-height: 1.5;
+  margin-top: -14px;
+}
+.btn-google {
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; color: #1f1f1f;
+  border: none; border-radius: 12px;
+  padding: 13px 24px; font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  width: 100%; justify-content: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  transition: all 0.15s;
+}
+.btn-google:hover { filter: brightness(0.96); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.35); }
+.btn-google:active { transform: none; }
+.btn-google svg { flex-shrink: 0; }
+.login-note { font-size: 11px; color: var(--text-muted); text-align: center; }
+
+/* ── USER BADGE ── */
+.user-badge {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 4px 10px 4px 6px;
+  cursor: pointer; transition: all 0.14s; user-select: none;
+}
+.user-badge:hover { background: var(--surface2); border-color: #3a3d4e; }
+.user-avatar {
+  width: 24px; height: 24px; border-radius: 50%; object-fit: cover;
+  background: var(--surface2);
+}
+.user-avatar-placeholder {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); display: flex; align-items: center;
+  justify-content: center; font-size: 11px; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+.user-name { font-size: 12px; font-weight: 500; color: var(--text-dim); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* sync indicator */
+.sync-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);
+  flex-shrink: 0; transition: background 0.3s;
+}
+.sync-dot.syncing { background: #FFD93D; animation: pulse 1s infinite; }
+.sync-dot.synced  { background: #3DDC84; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── TOUCH DRAG GHOST ── */
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.88;
+  transform: scale(1.1) rotate(2deg);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+
+/* always show remove on touch devices */
+@media (hover: none) {
+  .day-chip-rm { display: flex !important; align-items: center; }
+  .card-remove-btn { display: flex !important; }
+}
+
+/* selected card state (tap-to-place on mobile) */
+.card.selected {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  transform: translateY(-3px) scale(1.04) !important;
+  filter: brightness(1.2) !important;
+  z-index: 10;
+}
+
+/* slot pulse when a card is selected */
+.hour-col-body.awaiting-drop {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -2px;
+  background: rgba(74,158,255,0.04);
+  cursor: pointer;
+}
+
+/* tap hint banner */
+.tap-hint {
+  font-size: 11px; font-weight: 500; color: var(--accent);
+  letter-spacing: 0.06em; padding: 5px 0 2px;
+  display: none; text-align: center;
+}
+.tap-hint.visible { display: block; }
+
+/* ── MOBILE ── */
+@media (max-width: 600px) {
+  .header, .cards-tray-wrapper, .main-content { padding-left: 14px; padding-right: 14px; }
+  .header-divider { margin-left: 14px; margin-right: 14px; }
+  .header { padding-top: 16px; }
+  .cards-tray-wrapper { max-height: 200px; }
+  .card { padding: 9px 13px; font-size: 13px; }
+  .card-emoji { font-size: 16px; }
+  /* day: 2 cols per row on mobile */
+  .day-row { grid-template-columns: repeat(2, 1fr); }
+  .hour-col-body { min-height: 72px; }
+  .hour-col-head { height: 34px; font-size: 12px; }
+  /* week scrolls horizontally */
+  .main-content { overflow-x: auto; }
+  /* month smaller cells */
+  .month-day-cell { min-height: 54px; padding: 6px; }
+  .month-day-num { font-size: 10px; }
+}
+</style>
+<!-- PWA Manifest inline -->
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22%D0%9F%D0%BB%D0%B0%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D1%89%D0%B8%D0%BA%22%2C%22short_name%22%3A%22%D0%9F%D0%BB%D0%B0%D0%BD%D0%B5%D1%80%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e0f14%22%2C%22theme_color%22%3A%22%230e0f14%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fplacehold.co%2F192x192%2F4A9EFF%2Fffffff%3Ftext%3D%F0%9F%93%85%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Планер">
+<meta name="theme-color" content="#0e0f14">
+</head>
+<body>
+
+<div class="header">
+  <div class="date-block">
+    <div class="date-day-label" id="dayLabel"></div>
+    <div class="date-main" id="dateMain"></div>
+  </div>
+  <div class="header-right">
+    <div id="userBadge" class="user-badge" style="display:none" onclick="signOut()">
+      <div class="user-avatar-placeholder" id="userInitial">?</div>
+      <span class="user-name" id="userName">...</span>
+      <div class="sync-dot" id="syncDot"></div>
+    </div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prevBtn">&#8592;</button>
+      <button class="today-btn" id="todayBtn">Сегодня</button>
+      <button class="nav-btn" id="nextBtn">&#8594;</button>
+    </div>
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="day">День</button>
+      <button class="view-tab" data-view="week">Неделя</button>
+      <button class="view-tab" data-view="month">Месяц</button>
+    </div>
+  </div>
+</div>
+
+<div class="header-divider"></div>
+
+<div class="cards-tray-wrapper">
+  <div class="tray-top-row">
+    <div class="tray-hint" id="trayHint">Перетащите или нажмите карточку → затем слот</div>
+    <button class="btn-new-section" id="btnNewSection">＋ Новый раздел</button>
+  </div>
+  <div class="tap-hint" id="tapHint">✦ Теперь нажмите на нужный слот</div>
+  <div id="cardsTray"></div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">📅</div>
+    <div class="login-title">Мой планировщик</div>
+    <div class="login-subtitle">Войдите чтобы данные<br>синхронизировались на всех устройствах</div>
+    <button class="btn-google" id="btnGoogleLogin">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.1 0 5.8 1.1 8 2.8l6-6C34.2 3.2 29.4 1 24 1 14.7 1 6.9 6.6 3.4 14.7l7 5.4C12.2 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 2.9-2.2 5.3-4.6 7l7 5.4C43.1 37.1 46.5 31.3 46.5 24.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7-5.4A23.9 23.9 0 0 0 .5 24c0 3.8.9 7.5 2.5 10.7l7.4-6z"/><path fill="#34A853" d="M24 47c5.4 0 9.9-1.8 13.2-4.8l-7-5.4c-1.8 1.2-4.1 2-6.2 2-6.4 0-11.8-4.3-13.6-10.1l-7.4 6C6.9 41.4 14.7 47 24 47z"/></svg>
+      Войти через Google
+    </button>
+    <div class="login-note">Ваши данные хранятся в защищённой базе Firebase</div>
+  </div>
+</div>
+
+<div class="main-content" id="mainContent"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+const DAYS_RU    = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const DAYS_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const MONTHS_RU  = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_GEN = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const COLOR_PALETTE = ['#FF6B35','#F77F00','#FFD93D','#3DDC84','#06D6A0','#4A9EFF','#748FFC','#B06EFF','#FF4D6D','#FF85A1'];
+const HOURS = [9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0];
+
+// Emoji data
+const EMOJI_CATS = {
+  'Еда': ['🍽','🍕','🍔','🥗','🥩','🍱','🍜','🍝','🥪','🍳','👨‍🍳','🛒','🧃','☕','🍵','🥤','🍰','🍩','🍎','🥦'],
+  'Работа': ['💼','💻','📋','📌','📝','📊','📈','🖊️','🗂️','📁','🔧','⚙️','🏗️','📞','🤝','🎯','✅','🗓️','⏰','🔑'],
+  'Спорт': ['💪','🏋️','🏃','🚴','🧘','⚽','🏊','🎾','🏆','🥊','🧗','🤸','🏄','⛹️','🎽','👟','🤾','🏇','🥋','🎿'],
+  'Отдых': ['😴','🛋️','📚','🎮','🎬','🎵','🎨','🌿','🏖️','🌄','🎭','🎲','🧩','♟️','🎸','📺','🛁','🕯️','🌙','✨'],
+  'Люди': ['👤','👨‍👩‍👦','👫','🤗','👋','🙏','🤝','💬','👪','🫂','🧑‍⚕️','🧑‍🏫','🧑‍💼','🧑‍🔬','🧑‍🎨','🧑‍🍳','🧑‍🚀','🧑‍⚖️','🕵️','🧙'],
+  'Разное': ['⭐','🎁','🔔','💡','🔍','🏠','🚗','✈️','🌍','💰','📱','⌚','🎪','🎠','🌈','🔥','❄️','💎','🎯','🎪'],
+};
+
+let currentDate = new Date();
+let currentView = 'day';
+let draggedCardId = null;
+let selectedCardId = null; // tap-to-place mode
+let categories = [];
+let cardsData  = {};
+let schedule   = {};
+
+const DEFAULT_CATEGORIES = [
+  { id: 'food',     name: 'Питание',    color: '#FF6B35' },
+  { id: 'activity', name: 'Активность', color: '#3DDC84' },
+  { id: 'work_cat', name: 'Работа',     color: '#4A9EFF' },
+  { id: 'rest_cat', name: 'Отдых',      color: '#B06EFF' },
+];
+const DEFAULT_CARDS = {
+  meal:     { label: 'Приём пищи',        emoji: '🍽',  catId: 'food' },
+  cook:     { label: 'Приготовление еды', emoji: '👨‍🍳', catId: 'food' },
+  buy_food: { label: 'Покупка продуктов', emoji: '🛒',  catId: 'food' },
+  workout:  { label: 'Тренировка',        emoji: '💪',  catId: 'activity' },
+  work:     { label: 'Работа',            emoji: '💼',  catId: 'work_cat' },
+  rest:     { label: 'Отдых',             emoji: '😴',  catId: 'rest_cat' },
+};
+
+// ── FIREBASE + GOOGLE AUTH ──
+const FB_CONFIG = {
+  apiKey: "AIzaSyBjJH2R0cgw3WVuIKGMPfcebaLMI9n2A0E",
+  authDomain: "daily-planner-63ba3.firebaseapp.com",
+  databaseURL: "https://daily-planner-63ba3-default-rtdb.firebaseio.com",
+  projectId: "daily-planner-63ba3"
+};
+
+let db = null;
+let fbUserId = null;
+let dbListener = null;
+
+function setSyncState(state) {
+  const dot = document.getElementById('syncDot');
+  if (!dot) return;
+  dot.className = 'sync-dot' + (state === 'syncing' ? ' syncing' : state === 'synced' ? ' synced' : '');
+}
+
+function initFirebase() {
+  firebase.initializeApp(FB_CONFIG);
+  db = firebase.database();
+
+  // Watch auth state — fires immediately if already logged in
+  firebase.auth().onAuthStateChanged(user => {
+    if (user) {
+      fbUserId = user.uid;
+      showApp(user);
+      startListening();
+    } else {
+      // Stop any existing listener
+      if (dbListener) { dbListener.off(); dbListener = null; }
+      fbUserId = null;
+      showLoginScreen();
+    }
+  });
+}
+
+function showLoginScreen() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('userBadge').style.display = 'none';
+}
+
+function showApp(user) {
+  document.getElementById('loginScreen').style.display = 'none';
+  const badge = document.getElementById('userBadge');
+  badge.style.display = 'flex';
+  const name = user.displayName || user.email || 'Пользователь';
+  document.getElementById('userName').textContent = name.split(' ')[0];
+  const initial = document.getElementById('userInitial');
+  if (user.photoURL) {
+    initial.outerHTML = '<img class="user-avatar" id="userInitial" src="' + user.photoURL + '" alt="">';
+  } else {
+    initial.textContent = name[0].toUpperCase();
+  }
+}
+
+function startListening() {
+  // Data path per user — у каждого свои данные
+  dbListener = db.ref('users/' + fbUserId);
+  dbListener.on('value', snap => {
+    const data = snap.val() || {};
+    schedule   = data.schedule   || {};
+    categories = data.categories || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    cardsData  = data.cardsData  || JSON.parse(JSON.stringify(DEFAULT_CARDS));
+    setSyncState('synced');
+    renderTray(); render();
+  }, err => {
+    console.warn('Realtime error:', err);
+  });
+}
+
+function googleSignIn() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(provider).catch(e => {
+    showToast('Ошибка входа: ' + (e.message || e.code));
+  });
+}
+
+function signOut() {
+  if (!confirm('Выйти из аккаунта?')) return;
+  if (dbListener) { dbListener.off(); dbListener = null; }
+  firebase.auth().signOut();
+}
+
+document.getElementById('btnGoogleLogin').addEventListener('click', googleSignIn);
+
+// ── SAVE ──
+let saveTimer = null;
+function saveData() {
+  clearTimeout(saveTimer);
+  setSyncState('syncing');
+  saveTimer = setTimeout(() => {
+    if (db && fbUserId) {
+      db.ref('users/' + fbUserId).set({ schedule, categories, cardsData })
+        .then(() => setSyncState('synced'))
+        .catch(e => { console.warn('Save failed:', e); saveLocalData(); setSyncState(''); });
+    } else {
+      saveLocalData();
+      setSyncState('');
+    }
+  }, 400);
+}
+
+// ── LOCAL FALLBACK ──
+function loadLocalData() {
+  try { schedule   = JSON.parse(localStorage.getItem('pl_sch')  || '{}'); } catch(e){ schedule={}; }
+  try { categories = JSON.parse(localStorage.getItem('pl_cats') || 'null') || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); } catch(e){ categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); }
+  try { cardsData  = JSON.parse(localStorage.getItem('pl_cards')|| 'null') || JSON.parse(JSON.stringify(DEFAULT_CARDS)); } catch(e){ cardsData=JSON.parse(JSON.stringify(DEFAULT_CARDS)); }
+}
+function saveLocalData() {
+  localStorage.setItem('pl_sch',   JSON.stringify(schedule));
+  localStorage.setItem('pl_cats',  JSON.stringify(categories));
+  localStorage.setItem('pl_cards', JSON.stringify(cardsData));
+}
+
+async function loadData() { /* handled by Firebase listener */ }
+
+// Utils
+function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function slotKey(d,h) { return dateKey(d)+':'+String(h).padStart(2,'0'); }
+function isTodayDate(d) { const t=new Date(); return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth()&&d.getDate()===t.getDate(); }
+function getMonday(d) { const date=new Date(d),day=date.getDay(); date.setDate(date.getDate()+(day===0?-6:1-day)); return date; }
+function getCatColor(catId) { const c=categories.find(c=>c.id===catId); return c?c.color:'#8b8fa8'; }
+function hexToRgba(hex,a) { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return `rgba(${r},${g},${b},${a})`; }
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+// ── MODAL ──
+let modalResolve=null;
+function openModal(html) {
+  const overlay=document.getElementById('modalOverlay');
+  document.getElementById('modal').innerHTML=html;
+  overlay.classList.add('open');
+  return new Promise(res=>{modalResolve=res;});
+}
+function closeModal(result) {
+  document.getElementById('modalOverlay').classList.remove('open');
+  if(modalResolve){modalResolve(result);modalResolve=null;}
+}
+window.closeModal=closeModal;
+document.getElementById('modalOverlay').addEventListener('click',e=>{ if(e.target===document.getElementById('modalOverlay')) closeModal(null); });
+
+// ── EMOJI PICKER ──
+function buildEmojiPickerHTML(selectedEmoji) {
+  const firstCat = Object.keys(EMOJI_CATS)[0];
+  const catBtns = Object.keys(EMOJI_CATS).map((c,i)=>
+    `<button class="emoji-cat-btn${i===0?' active':''}" onclick="switchEmojiCat(this,'${c}')">${c}</button>`
+  ).join('');
+  const emojiGrid = EMOJI_CATS[firstCat].map(e=>
+    `<button class="emoji-btn" onclick="pickEmoji('${e}')" title="${e}">${e}</button>`
+  ).join('');
+
+  return `
+    <div class="modal-field">
+      <label>Эмодзи</label>
+      <div class="emoji-field-row">
+        <button type="button" class="emoji-preview-btn" id="emojiPreviewBtn" onclick="toggleEmojiPicker()">${selectedEmoji}</button>
+        <input class="modal-input" id="mEmoji" type="text" maxlength="4" value="${selectedEmoji}" placeholder="или введите"
+          oninput="document.getElementById('emojiPreviewBtn').textContent=this.value||'📌'" style="font-size:20px;">
+      </div>
+      <div class="emoji-picker" id="emojiPicker">
+        <div class="emoji-cats" id="emojiCats">${catBtns}</div>
+        <div class="emoji-grid" id="emojiGrid">${emojiGrid}</div>
+      </div>
+    </div>
+  `;
+}
+
+window.toggleEmojiPicker = function() {
+  const p=document.getElementById('emojiPicker');
+  const b=document.getElementById('emojiPreviewBtn');
+  p.classList.toggle('open');
+  b.classList.toggle('open');
+};
+window.switchEmojiCat = function(btn, catName) {
+  document.querySelectorAll('.emoji-cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const grid=document.getElementById('emojiGrid');
+  grid.innerHTML=EMOJI_CATS[catName].map(e=>`<button class="emoji-btn" onclick="pickEmoji('${e}')">${e}</button>`).join('');
+};
+window.pickEmoji = function(e) {
+  document.getElementById('mEmoji').value=e;
+  document.getElementById('emojiPreviewBtn').textContent=e;
+  document.getElementById('emojiPicker').classList.remove('open');
+  document.getElementById('emojiPreviewBtn').classList.remove('open');
+};
+
+// ── ADD CARD MODAL ──
+async function showAddCardModal(prefillCatId) {
+  const opts=categories.map(c=>`<option value="${c.id}"${c.id===prefillCatId?' selected':''}>${c.name}</option>`).join('');
+  const result=await openModal(`
+    <div class="modal-title">Новая карточка</div>
+    <div class="modal-field"><label>Раздел</label><select class="modal-input" id="mCat">${opts}</select></div>
+    ${buildEmojiPickerHTML('📌')}
+    <div class="modal-field"><label>Название</label><input class="modal-input" id="mName" type="text" placeholder="Например: Медитация" maxlength="32"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal(null)">Отмена</button>
+      <button class="btn-confirm" onclick="
+        const n=document.getElementById('mName').value.trim();
+        const em=document.getElementById('mEmoji').value.trim()||'📌';
+        const cat=document.getElementById('mCat').value;
+        if(!n)return;closeModal({name:n,emoji:em,catId:cat});
+      ">Добавить</button>
+    </div>`);
+  if(!result) return;
+  const id=uid();
+  cardsData[id]={label:result.name,emoji:result.emoji,catId:result.catId};
+  saveData(); renderTray();
+  showToast(result.emoji+' '+result.name+' создана');
+}
+
+// ── ADD SECTION MODAL ──
+async function showAddSectionModal() {
+  const swatches=COLOR_PALETTE.map((c,i)=>
+    `<div class="color-swatch${i===0?' selected':''}" style="background:${c}" data-color="${c}" onclick="document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));this.classList.add('selected');"></div>`
+  ).join('');
+  const result=await openModal(`
+    <div class="modal-title">Новый раздел</div>
+    <div class="modal-field"><label>Название</label><input class="modal-input" id="mSecName" type="text" placeholder="Например: Здоровье" maxlength="24"></div>
+    <div class="modal-field"><label>Цвет</label><div class="color-palette">${swatches}</div></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal(null)">Отмена</button>
+      <button class="btn-confirm" onclick="
+        const n=document.getElementById('mSecName').value.trim();
+        const sel=document.querySelector('.color-swatch.selected');
+        const color=sel?sel.dataset.color:'#4A9EFF';
+        if(!n)return;closeModal({name:n,color});
+      ">Создать</button>
+    </div>`);
+  if(!result) return;
+  categories.push({id:uid(),name:result.name,color:result.color});
+  saveData(); renderTray();
+  showToast('Раздел «'+result.name+'» создан');
+}
+
+// ── TRAY ──
+function renderTray() {
+  const tray=document.getElementById('cardsTray'); tray.innerHTML='';
+  categories.forEach(cat=>{
+    const cardsInCat=Object.entries(cardsData).filter(([,v])=>v.catId===cat.id);
+    const sec=document.createElement('div'); sec.className='category-section';
+    const hdr=document.createElement('div'); hdr.className='cat-header';
+    hdr.innerHTML=`<div class="cat-dot" style="background:${cat.color}"></div><div class="cat-name">${cat.name}</div><button class="cat-delete-btn">✕</button>`;
+    hdr.querySelector('.cat-delete-btn').addEventListener('click',()=>deleteCat(cat.id));
+    const row=document.createElement('div'); row.className='cat-cards';
+    cardsInCat.forEach(([id,data])=>{
+      const card=document.createElement('div'); card.className='card'; card.draggable=true; card.dataset.cardId=id;
+      card.style.cssText=`background:${hexToRgba(cat.color,.12)};border-color:${hexToRgba(cat.color,.3)};color:${cat.color};`;
+      card.innerHTML=`<span class="card-emoji">${data.emoji}</span><span>${data.label}</span><button class="card-remove-btn">✕</button>`;
+      card.querySelector('.card-remove-btn').addEventListener('click',e=>{e.stopPropagation();deleteCard(id);});
+      card.addEventListener('dragstart',e=>{draggedCardId=id;card.classList.add('dragging');e.dataTransfer.effectAllowed='copy';});
+      card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+      // tap-to-select (for mobile and as fallback)
+      card.addEventListener('click', e => {
+        e.stopPropagation();
+        if (selectedCardId === id) { deselectCard(); return; }
+        selectCard(id, card);
+      });
+      setupTouchDrag(card);
+      row.appendChild(card);
+    });
+    const addBtn=document.createElement('button'); addBtn.className='btn-add-card'; addBtn.innerHTML='＋ карточку';
+    addBtn.style.borderColor=hexToRgba(cat.color,.35);
+    addBtn.addEventListener('click',()=>showAddCardModal(cat.id));
+    row.appendChild(addBtn); sec.appendChild(hdr); sec.appendChild(row); tray.appendChild(sec);
+  });
+}
+
+function deleteCard(id) {
+  delete cardsData[id];
+  Object.keys(schedule).forEach(k=>{schedule[k]=schedule[k].filter(c=>c!==id);if(!schedule[k].length) delete schedule[k];});
+  saveData(); renderTray(); render();
+}
+function deleteCat(catId) {
+  Object.keys(cardsData).filter(id=>cardsData[id].catId===catId).forEach(id=>deleteCard(id));
+  categories=categories.filter(c=>c.id!==catId); saveData(); renderTray();
+}
+document.getElementById('btnNewSection').addEventListener('click',showAddSectionModal);
+
+// ── TAP-TO-PLACE (mobile) ──
+function selectCard(id, cardEl) {
+  deselectCard();
+  selectedCardId = id;
+  cardEl.classList.add('selected');
+  document.getElementById('tapHint').classList.add('visible');
+  document.getElementById('trayHint').style.display = 'none';
+  // highlight all droppable slots
+  document.querySelectorAll('[data-drop-key]').forEach(el => el.classList.add('awaiting-drop'));
+}
+
+function deselectCard() {
+  if (!selectedCardId) return;
+  selectedCardId = null;
+  document.querySelectorAll('.card.selected').forEach(c => c.classList.remove('selected'));
+  document.getElementById('tapHint').classList.remove('visible');
+  document.getElementById('trayHint').style.display = '';
+  document.querySelectorAll('.awaiting-drop').forEach(el => el.classList.remove('awaiting-drop'));
+}
+
+// dismiss selection on tap outside cards/slots
+document.addEventListener('touchend', e => {
+  if (!selectedCardId) return;
+  const tgt = e.target;
+  if (!tgt.closest('.card') && !tgt.closest('[data-drop-key]')) deselectCard();
+}, { passive: true });
+document.addEventListener('mouseup', e => {
+  if (!selectedCardId) return;
+  const tgt = e.target;
+  if (!tgt.closest('.card') && !tgt.closest('[data-drop-key]')) deselectCard();
+});
+
+// ── DROP ──
+function makeDroppable(el, key) {
+  el.dataset.dropKey = key;
+  // mouse drag
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-over');});
+  el.addEventListener('dragleave',e=>{if(!el.contains(e.relatedTarget)) el.classList.remove('drag-over');});
+  el.addEventListener('drop',e=>{
+    e.preventDefault(); el.classList.remove('drag-over');
+    if(!draggedCardId) return;
+    dropCardOnKey(draggedCardId, key);
+    draggedCardId=null;
+  });
+  // tap-to-place
+  el.addEventListener('click', e => {
+    if (selectedCardId) {
+      e.stopPropagation();
+      dropCardOnKey(selectedCardId, key);
+      deselectCard();
+    }
+  });
+  el.addEventListener('touchend', e => {
+    if (selectedCardId) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropCardOnKey(selectedCardId, key);
+      deselectCard();
+    }
+  }, { passive: false });
+}
+
+function dropCardOnKey(cardId, key) {
+  const existing=schedule[key]||[];
+  if(existing.includes(cardId)){showToast('Уже добавлено');return;}
+  schedule[key]=[...existing,cardId];
+  saveData(); render();
+  const cd=cardsData[cardId]; if(cd) showToast(cd.emoji+' '+cd.label+' добавлен(а)');
+}
+
+// ── TOUCH DRAG ENGINE ──
+let touchDragCardId=null, touchGhost=null, lastTouchTarget=null;
+
+function setupTouchDrag(card) {
+  card.addEventListener('touchstart', e => {
+    const id=card.dataset.cardId; if(!id) return;
+    touchDragCardId=id;
+    const cd=cardsData[id]; if(!cd) return;
+    const color=getCatColor(cd.catId);
+    const ghost=document.createElement('div');
+    ghost.className='drag-ghost';
+    ghost.style.cssText=`background:${hexToRgba(color,.2)};border:1.5px solid ${hexToRgba(color,.4)};color:${color};`;
+    ghost.innerHTML=`<span style="font-size:16px">${cd.emoji}</span><span>${cd.label}</span>`;
+    document.body.appendChild(ghost);
+    touchGhost=ghost;
+    card.classList.add('dragging');
+    positionGhost(e.touches[0]);
+    e.preventDefault();
+  }, {passive:false});
+
+  card.addEventListener('touchmove', e => {
+    if(!touchDragCardId||!touchGhost) return;
+    e.preventDefault();
+    const touch=e.touches[0];
+    positionGhost(touch);
+    touchGhost.style.display='none';
+    const el=document.elementFromPoint(touch.clientX, touch.clientY);
+    touchGhost.style.display='flex';
+    if(lastTouchTarget && lastTouchTarget!==el) {
+      const prev=lastTouchTarget.closest('[data-drop-key]');
+      if(prev) prev.classList.remove('drag-over');
+    }
+    lastTouchTarget=el;
+    const target=el&&el.closest('[data-drop-key]');
+    if(target) target.classList.add('drag-over');
+  }, {passive:false});
+
+  card.addEventListener('touchend', e => {
+    if(!touchDragCardId) return;
+    const touch=e.changedTouches[0];
+    if(touchGhost){touchGhost.remove();touchGhost=null;}
+    card.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+    touchGhost=null;
+    const el=document.elementFromPoint(touch.clientX, touch.clientY);
+    const target=el&&el.closest('[data-drop-key]');
+    if(target&&target.dataset.dropKey) dropCardOnKey(touchDragCardId, target.dataset.dropKey);
+    touchDragCardId=null; lastTouchTarget=null;
+  });
+}
+
+function positionGhost(touch) {
+  if(!touchGhost) return;
+  touchGhost.style.left=(touch.clientX-20)+'px';
+  touchGhost.style.top=(touch.clientY-36)+'px';
+}
+
+// ── HEADER ──
+function updateHeader() {
+  const dl=document.getElementById('dayLabel'), dm=document.getElementById('dateMain');
+  if(currentView==='day'){
+    dl.textContent=DAYS_RU[currentDate.getDay()];
+    dm.innerHTML=`${currentDate.getDate()} <span class="my">${MONTHS_RU[currentDate.getMonth()]} ${currentDate.getFullYear()}</span>`;
+  } else if(currentView==='week'){
+    const mon=getMonday(currentDate), sun=new Date(mon); sun.setDate(sun.getDate()+6);
+    dl.textContent='Неделя';
+    dm.innerHTML=`${mon.getDate()} — ${sun.getDate()} <span class="my">${MONTHS_RU[sun.getMonth()]} ${sun.getFullYear()}</span>`;
+  } else {
+    dl.textContent='Месяц';
+    dm.innerHTML=`${MONTHS_GEN[currentDate.getMonth()]} <span class="my">${currentDate.getFullYear()}</span>`;
+  }
+}
+
+// ── DAY VIEW — 4 rows × 4 cols ──
+function renderDay() {
+  const container = document.getElementById('mainContent');
+  const timeline = document.createElement('div');
+  timeline.className = 'day-timeline';
+
+  const now = new Date();
+  const isToday = isTodayDate(currentDate);
+  const currentHour = now.getHours();
+
+  // Split 16 hours into 4 groups of 4
+  const groups = [[9,10,11,12],[13,14,15,16],[17,18,19,20],[21,22,23,0]];
+
+  groups.forEach(groupHours => {
+    const row = document.createElement('div');
+    row.className = 'day-row';
+
+    groupHours.forEach(h => {
+      const key = slotKey(currentDate, h);
+      const items = schedule[key] || [];
+      const col = document.createElement('div');
+      col.className = 'hour-col' + (items.length ? ' has-cards' : '');
+      if (isToday && h === currentHour) col.classList.add('current-hour');
+
+      const head = document.createElement('div');
+      head.className = 'hour-col-head';
+      head.textContent = String(h).padStart(2,'0') + ':00';
+
+      const body = document.createElement('div');
+      body.className = 'hour-col-body';
+
+      if (items.length) {
+        items.forEach(cardId => {
+          const cd = cardsData[cardId]; if (!cd) return;
+          const color = getCatColor(cd.catId);
+          const chip = document.createElement('div');
+          chip.className = 'day-chip';
+          chip.style.cssText = `background:${hexToRgba(color,.15)};color:${color};`;
+          chip.innerHTML = `<span class="day-chip-emoji">${cd.emoji}</span><span class="day-chip-label">${cd.label}</span>`;
+          const rm = document.createElement('button');
+          rm.className = 'day-chip-rm'; rm.innerHTML = '×';
+          rm.addEventListener('click', () => {
+            schedule[key] = schedule[key].filter(c => c !== cardId);
+            if (!schedule[key].length) delete schedule[key];
+            saveData(); render();
+          });
+          chip.appendChild(rm); body.appendChild(chip);
+        });
+      } else {
+        const hint = document.createElement('div');
+        hint.className = 'hour-col-empty'; hint.textContent = '·';
+        body.appendChild(hint);
+      }
+
+      makeDroppable(body, key);
+      col.appendChild(head); col.appendChild(body);
+      row.appendChild(col);
+    });
+
+    timeline.appendChild(row);
+  });
+
+  container.innerHTML = ''; container.appendChild(timeline);
+}
+
+// ── WEEK VIEW ──
+function renderWeek() {
+  const container=document.getElementById('mainContent');
+  const mon=getMonday(currentDate);
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return d;});
+
+  const scrollWrap=document.createElement('div');
+  scrollWrap.style.cssText='overflow-x:auto;width:100%;';
+
+  const grid=document.createElement('div'); grid.className='week-view';
+  grid.style.minWidth='480px';
+  grid.appendChild(document.createElement('div'));
+  days.forEach(d=>{
+    const th=document.createElement('div');
+    th.className='week-header-cell'+(isTodayDate(d)?' today-col':'');
+    th.innerHTML=`<span class="wday-num">${d.getDate()}</span>${DAYS_SHORT[d.getDay()]}`;
+    grid.appendChild(th);
+  });
+  HOURS.forEach((h,hi)=>{
+    const isLast=hi===HOURS.length-1;
+    const tc=document.createElement('div'); tc.className='week-time-col';
+    tc.textContent=String(h).padStart(2,'0')+':00';
+    if(isLast) tc.style.borderBottom='1px solid var(--border)';
+    grid.appendChild(tc);
+    days.forEach((d,di)=>{
+      const key=slotKey(d,h); const items=schedule[key]||[];
+      const cell=document.createElement('div');
+      cell.className='week-slot'+(items.length?' has-cards':'');
+      if(isLast) cell.style.borderBottom='1px solid var(--border)';
+      if(di===6) cell.style.borderRight='1px solid var(--border)';
+      const colors=new Set();
+      items.forEach(id=>{const cd=cardsData[id];if(cd) colors.add(getCatColor(cd.catId));});
+      colors.forEach(color=>{const dot=document.createElement('div');dot.className='week-dot';dot.style.background=color;cell.appendChild(dot);});
+      if(items.length){
+        cell.title=items.map(id=>cardsData[id]?.label||'').filter(Boolean).join(', ')+'  — нажмите чтобы очистить';
+        cell.addEventListener('click',()=>{delete schedule[key];saveData();render();});
+      }
+      makeDroppable(cell,key); grid.appendChild(cell);
+    });
+  });
+  scrollWrap.appendChild(grid);
+  container.innerHTML=''; container.appendChild(scrollWrap);
+}
+
+// ── MONTH VIEW ──
+function renderMonth() {
+  const container=document.getElementById('mainContent');
+  const year=currentDate.getFullYear(), month=currentDate.getMonth();
+  const lastDay=new Date(year,month+1,0);
+  let startDow=new Date(year,month,1).getDay();
+  startDow=startDow===0?6:startDow-1;
+  const wrap=document.createElement('div'); wrap.className='month-view';
+  const grid=document.createElement('div'); grid.className='month-grid';
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d=>{const h=document.createElement('div');h.className='month-day-header';h.textContent=d;grid.appendChild(h);});
+  for(let i=0;i<startDow;i++){const b=document.createElement('div');b.className='month-day-cell other-month';b.innerHTML='<div class="month-day-num"></div>';grid.appendChild(b);}
+  for(let day=1;day<=lastDay.getDate();day++){
+    const d=new Date(year,month,day);
+    const cell=document.createElement('div');
+    cell.className='month-day-cell'+(isTodayDate(d)?' today':'');
+    const num=document.createElement('div');num.className='month-day-num';num.textContent=day;cell.appendChild(num);
+    const colors=new Set();
+    HOURS.forEach(h=>{(schedule[slotKey(d,h)]||[]).forEach(id=>{const cd=cardsData[id];if(cd) colors.add(getCatColor(cd.catId));});});
+    if(colors.size){const dots=document.createElement('div');dots.className='month-day-dots';colors.forEach(c=>{const dot=document.createElement('div');dot.className='month-dot';dot.style.background=c;dots.appendChild(dot);});cell.appendChild(dots);}
+    cell.addEventListener('click',()=>{currentDate=d;currentView='day';updateViewTabs();render();});
+    grid.appendChild(cell);
+  }
+  wrap.appendChild(grid); container.innerHTML=''; container.appendChild(wrap);
+}
+
+function render() {
+  deselectCard();
+  updateHeader();
+  if(currentView==='day') renderDay();
+  else if(currentView==='week') renderWeek();
+  else renderMonth();
+}
+function updateViewTabs() {
+  document.querySelectorAll('.view-tab').forEach(btn=>btn.classList.toggle('active',btn.dataset.view===currentView));
+}
+
+document.getElementById('prevBtn').addEventListener('click',()=>{
+  if(currentView==='day') currentDate.setDate(currentDate.getDate()-1);
+  else if(currentView==='week') currentDate.setDate(currentDate.getDate()-7);
+  else currentDate.setMonth(currentDate.getMonth()-1); render();
+});
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  if(currentView==='day') currentDate.setDate(currentDate.getDate()+1);
+  else if(currentView==='week') currentDate.setDate(currentDate.getDate()+7);
+  else currentDate.setMonth(currentDate.getMonth()+1); render();
+});
+document.getElementById('todayBtn').addEventListener('click',()=>{currentDate=new Date();render();});
+document.querySelectorAll('.view-tab').forEach(btn=>btn.addEventListener('click',()=>{currentView=btn.dataset.view;updateViewTabs();render();}));
+
+initFirebase();
+
+// ── SERVICE WORKER (PWA offline) ──
+if ('serviceWorker' in navigator) {
+  const swCode = `
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => self.clients.claim());
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.open('planner-v1').then(cache =>
+      fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res; })
+        .catch(() => caches.match(e.request))
+    )
+  );
+});
+`;
+  const blob = new Blob([swCode], {type: 'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+</script>
+</body>
+</html>
